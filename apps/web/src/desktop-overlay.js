@@ -5,7 +5,7 @@ import { createBridge } from './driver/bridge.js';
 import { createOverlay } from './views/overlay.js';
 import { decodeFigure } from './figure.js';
 
-const STALE_MS = 600;      // no frames for this long: draw nothing
+const STALE_MS = 1000;     // no frames for this long: show the empty frame and a hint
 const EDGE = 0.04;         // a hand point this close to an edge (of 0..1) lights that edge
 const WIDTH = 480;         // canvas resolution; the height follows the camera's aspect
 
@@ -38,6 +38,27 @@ function drawFrame(hands) {
   side(near.bottom, r, h - inset, w - r, h - inset);
 }
 
+/**
+ * The bridge only shows this window while a page is tracking, so no frames means that page doesn't
+ * send them: usually a tab still running code from before the overlay existed.
+ */
+function idle() {
+  if (!canvas.height || canvas.width !== WIDTH) { canvas.width = WIDTH; canvas.height = Math.round(WIDTH * 9 / 16); }
+  figure.clear();
+  drawFrame([]);
+  const { width: w, height: h } = canvas;
+  ctx.save();
+  ctx.translate(w, 0); ctx.scale(-1, 1); // the canvas is mirrored; text must not be
+  ctx.fillStyle = 'rgba(223,241,247,.85)';
+  ctx.textAlign = 'center';
+  ctx.font = '600 22px system-ui, sans-serif';
+  ctx.fillText('No picture from the tracker', w / 2, h / 2 - 8);
+  ctx.font = '18px system-ui, sans-serif';
+  ctx.fillText('Reload the Somatic tab', w / 2, h / 2 + 22);
+  ctx.restore();
+}
+staleTimer = setTimeout(idle, STALE_MS);
+
 createBridge({
   path: '/overlay/ws',
   onMessage(msg) {
@@ -48,6 +69,6 @@ createBridge({
     figure.draw({ face: f.face, pose: f.pose, hands: f.hands, mesh: true });
     drawFrame(f.hands);
     clearTimeout(staleTimer);
-    staleTimer = setTimeout(() => figure.clear(), STALE_MS);
+    staleTimer = setTimeout(idle, STALE_MS);
   },
 });
