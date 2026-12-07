@@ -1,0 +1,19 @@
+[package]
+name = "somatic"
+description = "Somatic's native bridge: turns head and hand gestures from the Somatic page into keyboard, mouse and app actions, and forwards head pose to OpenTrack"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.105"
+axum = { version = "0.8.9", features = ["ws"] }
+directories = "6.0.0"
+enigo = "0.6.1"
+mime_guess = "2.0.5"
+open = "5.4.5"
+rust-embed = "8.14.0"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tao = "0.38.0"
+tokio = { version = "1.54.1", features = ["full"] }
+tray-icon = "0.28.0"

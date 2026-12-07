@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Somatic</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+      --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+      --color-ice: #dff1f7;
+      --color-ink: #06222e;
+      --color-deep: #0b3342;
+      --color-pink: #ff2e7e;
+    }
+    @layer components {
+      .panel { @apply rounded-2xl bg-white p-4 ring-1 ring-ink/10 dark:bg-deep dark:ring-ice/10; }
+      .btn { @apply inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-[15px] font-medium ring-1 ring-ink/15 transition hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink disabled:opacity-40 dark:ring-ice/20 dark:hover:bg-ice/10; }
+      .btn-hot { @apply bg-pink text-white ring-0 hover:bg-pink/90 dark:hover:bg-pink/90; }
+      .label { @apply text-[13px] font-medium opacity-70; }
+      .seg { @apply inline-flex min-h-9 cursor-pointer items-center rounded-lg px-3 text-[14px] font-medium has-checked:bg-pink has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-pink; }
+      .seg input { @apply sr-only; }
+      .field { @apply min-h-9 rounded-lg bg-white px-2 text-[16px] ring-1 ring-ink/15 focus-visible:outline-2 focus-visible:outline-pink disabled:opacity-40 dark:bg-ink dark:ring-ice/20; }
+      .tab { @apply -mb-px inline-flex min-h-11 items-center border-b-2 border-transparent px-3 text-[15px] font-medium opacity-70 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-pink aria-[current=page]:border-pink aria-[current=page]:opacity-100; }
+    }
+  </style>
+  <link rel="stylesheet" href="src/styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="min-h-full bg-ice font-sans text-ink antialiased dark:bg-ink dark:text-ice">
+  <header class="mx-auto flex max-w-[1240px] flex-wrap items-end justify-between gap-4 px-[max(5vw,16px)] pt-6 pb-4">
+    <div>
+      <h1 class="font-display text-[clamp(32px,4.5vw,48px)] leading-[1.05] font-medium tracking-tight">Somatic</h1>
+      <p class="mt-1 max-w-[60ch] text-[15px] opacity-80">Your head, eyes and hands as input. Tracking runs in this browser; your video never leaves the machine.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="btn-start" class="btn btn-hot">Start camera</button>
+      <button id="btn-center" class="btn" disabled title="Shortcut: C">Re-center</button>
+      <label class="btn cursor-pointer select-none" title="Shortcut: M">
+        <input id="opt-mesh" type="checkbox" class="size-4 accent-pink" checked> Mesh
+      </label>
+      <label class="btn cursor-pointer select-none" title="Hand tracking (turn off to save CPU)">
+        <input id="opt-hands" type="checkbox" class="size-4 accent-pink" checked> Hands
+      </label>
+      <label class="btn select-none" for="opt-smooth">
+        Smoothing <input id="opt-smooth" type="range" min="0" max="100" value="60" class="w-24 accent-pink">
+      </label>
+    </div>
+    <nav class="flex w-full gap-1 border-b border-current/10" aria-label="Views">
+      <a href="#tracker" class="tab" data-tab="tracker">Tracker</a>
+      <a href="#window" class="tab" data-tab="window">3D window</a>
+      <a href="#desktop" class="tab" data-tab="desktop">Virtual desktop</a>
+      <a href="#actions" class="tab" data-tab="actions">Actions</a>
+      <span id="driver-chip" class="ml-auto self-center rounded-full px-3 py-1 text-[13px] font-medium" hidden></span>
+    </nav>
+  </header>
+
+  <main id="view-tracker" class="mx-auto grid max-w-[1240px] gap-4 px-[max(5vw,16px)] pb-12">
+    <section class="grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+      <div id="stage" class="relative aspect-[4/3] overflow-hidden rounded-2xl bg-[#041821] ring-1 ring-ink/10 dark:ring-ice/15">
+        <video id="video" class="mirror absolute inset-0 size-full object-cover" playsinline muted></video>
+        <canvas id="overlay" class="mirror absolute inset-0 size-full object-cover"></canvas>
+        <div id="intro" class="absolute inset-0 grid place-items-center p-6 text-center text-ice">
+          <div class="max-w-sm">
+            <svg viewBox="0 0 120 120" class="mx-auto mb-4 size-28" aria-hidden="true">
+              <g fill="none" stroke="currentColor" stroke-opacity=".35">
+                <ellipse cx="60" cy="60" rx="38" ry="48"/><ellipse cx="60" cy="60" rx="20" ry="48"/>
+                <ellipse cx="60" cy="60" rx="38" ry="14"/><path d="M22 60h76M60 12v96"/>
+              </g>
+              <circle cx="60" cy="66" r="4" fill="#ff2e7e"/><path d="M60 66 L96 78" stroke="#ff2e7e" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+            <p id="intro-msg" class="text-[17px]">Allow camera access, sit about an arm's length away and look at the screen.</p>
+          </div>
+        </div>
+        <div class="pointer-events-none absolute top-3 left-3 flex flex-wrap gap-2 text-[13px]">
+          <span id="chip-status" class="rounded-full bg-ink/70 px-3 py-1 text-ice backdrop-blur">Camera off</span>
+          <span id="chip-fps" class="hidden rounded-full bg-ink/70 px-3 py-1 text-ice tabular-nums backdrop-blur"></span>
+        </div>
+        <div id="gesture" class="gesture pointer-events-none absolute bottom-4 left-1/2 rounded-full bg-pink px-5 py-2 font-display text-2xl font-medium text-white"></div>
+      </div>
+
+      <div class="grid content-start gap-4">
+        <div class="panel relative h-[270px] overflow-hidden p-0">
+          <div id="avatar" class="avatar-scene idle"></div>
+          <p class="absolute bottom-3 left-4 label">Your head, mirrored</p>
+        </div>
+        <div class="panel grid gap-3" id="readout"></div>
+      </div>
+    </section>
+
+    <section class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)]">
+      <div class="panel">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 class="font-display text-2xl font-medium">Eyes</h2>
+          <p class="label">Mirrored, like the video</p>
+        </div>
+        <div id="eyes" class="mt-2"></div>
+      </div>
+      <div class="panel" id="expression"></div>
+    </section>
+
+    <section class="panel">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 class="font-display text-2xl font-medium">Hands</h2>
+        <p class="label">Try thumbs up, peace, open palm, fist, pointing up, I love you, OK, a wave or a swipe. Tap fingertips to your thumb, or rest your thumb on a finger and slide it either way.</p>
+      </div>
+      <div id="hands" class="mt-3 grid gap-4 sm:grid-cols-2"></div>
+    </section>
+
+    <section class="grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+      <div class="panel">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 class="font-display text-2xl font-medium">Last 10 seconds</h2>
+          <p class="label">Degrees from your centre pose</p>
+        </div>
+        <div class="relative mt-2 h-[260px]"><canvas id="chart" class="absolute inset-0 size-full"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 class="font-display text-2xl font-medium">Pointer</h2>
+          <p class="label"><span id="score" class="tabular-nums">0</span> hit · avg <span id="avg" class="tabular-nums">–</span></p>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <p class="text-[15px] opacity-80">Hold the dot on the ring to pop it.</p>
+          <div class="inline-flex rounded-xl p-1 ring-1 ring-ink/15 dark:ring-ice/20" role="radiogroup" aria-label="Steer with">
+            <label class="seg"><input type="radio" name="steer" id="steer-head" value="head" checked> Head</label>
+            <label class="seg"><input type="radio" name="steer" id="steer-eyes" value="eyes"> Eyes</label>
+            <label class="seg"><input type="radio" name="steer" id="steer-hand" value="hand"> Hand</label>
+          </div>
+        </div>
+        <div id="pad" class="pad relative mt-3 h-[200px] overflow-hidden rounded-xl bg-ice/60 ring-1 ring-ink/10 dark:bg-ink/60 dark:ring-ice/10">
+          <div id="target" class="target"></div>
+          <div id="cursor" class="cursor"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <main id="view-window" class="mx-auto max-w-[1240px] px-[max(5vw,16px)] pb-12" hidden>
+    <div class="mb-3 flex flex-wrap items-end justify-between gap-3">
+      <p class="max-w-[62ch] text-[15px] opacity-80">This panel is a window. Move your head sideways, up and down, and toward the screen: the room and the shape on its stand stay put behind the glass while the screen edges slide past them. Close one eye for the strongest effect. Hands: pinch and drag to spin the shape, pinch with both hands to resize it, swipe to change it, hold a fist to reset, tap index to thumb and slide to push it deeper (slide back to bring it closer).</p>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-xl p-1 ring-1 ring-ink/15 dark:ring-ice/20" role="radiogroup" aria-label="Shape">
+          <label class="seg"><input type="radio" name="shape" id="shape-gem" value="gem" checked> Gem</label>
+          <label class="seg"><input type="radio" name="shape" id="shape-knot" value="knot"> Knot</label>
+          <label class="seg"><input type="radio" name="shape" id="shape-cube" value="cube"> Cube</label>
+        </div>
+        <label class="btn select-none" for="win-depth" title="Left: back wall · right: in front of the glass">Depth <input id="win-depth" type="range" min="-100" max="30" value="-50" class="w-24 accent-pink"></label>
+        <label class="btn select-none" for="win-strength">Effect <input id="win-strength" type="range" min="50" max="300" value="150" class="w-20 accent-pink"></label>
+        <div class="inline-flex rounded-xl p-1 ring-1 ring-ink/15 dark:ring-ice/20" role="radiogroup" aria-label="When you lean in">
+          <label class="seg" title="Leaning in moves you into the room"><input type="radio" name="approach" id="approach-zoom" value="zoom" checked> Lean in: zoom</label>
+          <label class="seg" title="Strict window optics"><input type="radio" name="approach" id="approach-window" value="window"> True window</label>
+        </div>
+        <button id="win-full" class="btn">Full screen</button>
+      </div>
+    </div>
+    <div id="win-stage" class="win-stage relative h-[clamp(360px,calc(100svh-430px),780px)] overflow-hidden rounded-2xl bg-[#041821] ring-1 ring-ink/10 dark:ring-ice/15">
+      <canvas id="win-canvas" class="absolute inset-0 size-full"></canvas>
+      <p id="win-loading" class="absolute inset-0 grid place-items-center text-[17px] text-ice">Loading 3D…</p>
+      <div class="pointer-events-none absolute top-3 left-3 flex flex-wrap gap-2 text-[13px]">
+        <span id="win-source" class="rounded-full bg-ink/70 px-3 py-1 text-ice backdrop-blur">Following your mouse</span>
+      </div>
+      <div id="win-gesture" class="gesture pointer-events-none absolute bottom-4 left-1/2 rounded-full bg-pink px-5 py-2 font-display text-2xl font-medium text-white"></div>
+      <div id="win-thumb" hidden class="absolute right-3 bottom-3 aspect-[4/3] w-[clamp(110px,16vw,180px)] overflow-hidden rounded-xl bg-ink ring-1 ring-ice/25"></div>
+    </div>
+  </main>
+
+  <main id="view-desktop" class="mx-auto max-w-[1240px] px-[max(5vw,16px)] pb-12" hidden>
+    <div class="mb-3 flex flex-wrap items-end justify-between gap-3">
+      <p class="max-w-[62ch] text-[15px] opacity-80">A desktop several screens big. Turn your head to pan across it; your eyes add a little look-ahead. <strong class="font-medium">Follow</strong> maps where you point to a place on the canvas; <strong class="font-medium">Edge push</strong> keeps panning while you look past the middle. <strong class="font-medium">Wink</strong> (or press L) to lock onto the screen you're aiming at; wink again to let go and carry on from there. Raise a hand to freeze the view. Reach all four ★ corners to test it.</p>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-xl p-1 ring-1 ring-ink/15 dark:ring-ice/20" role="radiogroup" aria-label="Steering">
+          <label class="seg"><input type="radio" name="dt-mode" value="follow" checked> Follow</label>
+          <label class="seg"><input type="radio" name="dt-mode" value="edge"> Edge push</label>
+        </div>
+        <div class="inline-flex rounded-xl p-1 ring-1 ring-ink/15 dark:ring-ice/20" role="radiogroup" aria-label="Desktop size">
+          <label class="seg" title="4 screens"><input type="radio" name="dt-grid" value="2" checked> 2×2</label>
+          <label class="seg" title="9 screens"><input type="radio" name="dt-grid" value="3"> 3×3</label>
+        </div>
+        <label class="btn select-none" for="dt-reach" title="How far you turn your head to reach an edge">Head reach <input id="dt-reach" type="range" min="8" max="35" value="18" class="w-20 accent-pink"><span id="dt-reach-val" class="w-8 tabular-nums">18°</span></label>
+        <label class="btn select-none" for="dt-eyes" title="How much your gaze adds to your head">Eyes <input id="dt-eyes" type="range" min="0" max="100" value="40" class="w-20 accent-pink"></label>
+        <button id="dt-reset" class="btn">Reset corners</button>
+        <button id="dt-full" class="btn">Full screen</button>
+      </div>
+    </div>
+    <div id="dt-stage" class="win-stage relative h-[clamp(360px,calc(100svh-430px),780px)] overflow-hidden rounded-2xl bg-[radial-gradient(120%_120%_at_30%_20%,#0f4a5c,#041821)] ring-1 ring-ink/10 dark:ring-ice/15">
+      <div id="dt-world" class="absolute top-0 left-0 will-change-transform"></div>
+      <div class="dead pointer-events-none absolute top-1/2 left-1/2 h-[25%] w-[25%] -translate-1/2 rounded-[50%] border-2 border-dashed border-ice/30"></div>
+      <div id="dt-aim" class="aim pointer-events-none absolute top-0 left-0"></div>
+      <div class="pointer-events-none absolute top-3 left-3 flex flex-wrap gap-2 text-[13px]">
+        <span id="dt-source" class="rounded-full bg-ink/70 px-3 py-1 text-ice backdrop-blur">Following your mouse</span>
+        <span id="dt-reached" class="rounded-full bg-ink/70 px-3 py-1 text-ice backdrop-blur">Corners reached 0 / 4</span>
+      </div>
+      <div id="dt-map" class="pointer-events-none absolute bottom-3 left-3 w-[clamp(120px,14vw,180px)] overflow-hidden rounded-lg bg-ink/70 ring-1 ring-ice/25 backdrop-blur"></div>
+      <div id="dt-thumb" hidden class="absolute right-3 bottom-3 aspect-[4/3] w-[clamp(110px,16vw,180px)] overflow-hidden rounded-xl bg-ink ring-1 ring-ice/25"></div>
+    </div>
+  </main>
+
+  <main id="view-actions" class="relative mx-auto max-w-[1240px] px-[max(5vw,16px)] pb-12" hidden>
+    <div id="actions"></div>
+    <div id="act-thumb" hidden class="fixed right-4 bottom-4 z-10 aspect-[4/3] w-[clamp(110px,14vw,170px)] overflow-hidden rounded-xl bg-ink ring-1 ring-ice/25"></div>
+  </main>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

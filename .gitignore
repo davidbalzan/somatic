@@ -1,0 +1,4 @@
+/target
+.DS_Store
+# local tool caches (machine paths, session ids)
+**/.impeccable/hook.cache.json

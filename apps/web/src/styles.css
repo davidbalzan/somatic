@@ -1,0 +1,181 @@
+/* VOICE   everyday toy with an instrument's precision
+   IDEA    a motion-capture lab: pink markers on a face, a wireframe head on a gimbal
+   PICTURE the live camera with mesh + gaze ray, beside a 3D wireframe head that copies you
+   COLOUR  ice ground, ink, hot pink for the tracked signal; ink at night
+   TYPE    Space Grotesk display + Inter text
+   LAYOUT  camera large left, head + readouts right; timeline and pointer game below; stacks on phones */
+
+/* Tailwind handles layout and colour; this file holds what utilities can't express cleanly. */
+:root {
+  color-scheme: light dark;
+  --chart-grid: rgb(6 34 46 / .12);
+  --chart-text: rgb(6 34 46 / .7);
+  --series-yaw: #ff2e7e;
+  --series-pitch: #0b6e8a;
+  --series-roll: #8aa6b1;
+  --wire: rgb(6 34 46 / .28);
+  --eye-white: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --chart-grid: rgb(223 241 247 / .12);
+    --chart-text: rgb(223 241 247 / .7);
+    --series-pitch: #7fd3ea;
+    --series-roll: #4f7482;
+    --wire: rgb(223 241 247 / .3);
+    --eye-white: #e9f6fa;
+  }
+}
+
+.mirror { transform: scaleX(-1); }
+
+/* Signed meter: bar grows from the centre line */
+.meter { position: relative; height: 10px; border-radius: 99px; background: color-mix(in srgb, currentColor 10%, transparent); }
+.meter::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: currentColor; opacity: .35; }
+.meter > i { position: absolute; top: 0; bottom: 0; border-radius: 99px; background: var(--series-yaw); }
+
+/* Wireframe head */
+.avatar-scene { position: absolute; inset: 0; perspective: 700px; display: grid; place-items: center; }
+.head { position: relative; width: 150px; height: 190px; transform-style: preserve-3d; will-change: transform; }
+.head > * { position: absolute; transform-style: preserve-3d; }
+.ring { left: 50%; top: 50%; border: 1px solid var(--wire); border-radius: 50%; }
+.feature-at { left: 50%; top: 50%; width: 0; height: 0; }
+.feature-at > * { position: absolute; left: 0; top: 0; translate: -50% -50%; transition: transform .06s linear; }
+.av-eye { width: 22px; height: 14px; border-radius: 50%; border: 1.5px solid currentColor; overflow: hidden; display: grid; place-items: center; }
+.av-eye > i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.av-brow { width: 24px; height: 3px; border-radius: 3px; background: currentColor; }
+.av-mouth { width: 30px; height: 4px; border-radius: 50%; border: 2px solid #ff2e7e; translate: -50% -50%; }
+
+/* Expression level: fills from the left, pink once it counts */
+.level { height: 8px; border-radius: 99px; background: color-mix(in srgb, currentColor 10%, transparent); overflow: hidden; }
+.level > i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--series-roll); }
+.level > i.hot { background: #ff2e7e; }
+.ray { left: 50%; top: 50%; height: 3px; margin-top: -1.5px; width: 120px; background: linear-gradient(90deg, #ff2e7e, rgb(255 46 126 / 0)); transform-origin: 0 50%; }
+.tip { left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: #ff2e7e; box-shadow: 0 0 0 4px rgb(255 46 126 / .25); }
+.shadow { position: absolute; bottom: 34px; left: 50%; width: 130px; height: 18px; margin-left: -65px; border-radius: 50%; background: currentColor; opacity: .08; }
+.avatar-scene.idle .head { animation: sway 5s ease-in-out infinite; }
+@keyframes sway {
+  0%, 100% { transform: rotateY(-22deg) rotateX(6deg); }
+  50% { transform: rotateY(22deg) rotateX(-4deg); }
+}
+
+/* Gesture badge */
+.gesture { transform: translate(-50%, 16px); opacity: 0; transition: opacity .2s, transform .25s cubic-bezier(.2, .9, .3, 1.3); }
+.gesture.on { transform: translate(-50%, 0); opacity: 1; }
+
+/* Head pointer pad */
+.cursor, .target { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; }
+.cursor { width: 18px; height: 18px; margin: -9px; background: #ff2e7e; box-shadow: 0 0 0 5px rgb(255 46 126 / .22); }
+.target { width: 56px; height: 56px; margin: -28px; --p: 0;
+  background: conic-gradient(#ff2e7e calc(var(--p) * 1turn), color-mix(in srgb, currentColor 14%, transparent) 0);
+  -webkit-mask: radial-gradient(circle, transparent 20px, #000 21px); mask: radial-gradient(circle, transparent 20px, #000 21px); }
+.target.pop { animation: pop .3s ease-out; }
+@keyframes pop { from { scale: 1.5; opacity: 0; } to { scale: 1; opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-scene.idle .head, .target.pop { animation: none; }
+  .gesture { transition: none; }
+}
+
+/* 3D window */
+.win-stage:fullscreen { height: 100%; border-radius: 0; }
+.win-stage canvas { touch-action: none; }
+
+/* Hands */
+.finger { display: block; width: 14px; height: 18px; border-radius: 7px; background: color-mix(in srgb, currentColor 14%, transparent); transition: height .12s ease-out, background-color .12s; }
+.finger.up { height: 44px; background: #ff2e7e; }
+.hand-card { transition: opacity .2s; }
+.hand-card.absent { opacity: .5; }
+.hand-card.absent .finger { height: 18px; background: color-mix(in srgb, currentColor 14%, transparent); }
+.hand-cursor { position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin: -17px; border-radius: 50%; border: 3px solid #dff1f7; display: grid; place-items: center; font: 600 13px/1 Inter, system-ui, sans-serif; color: #dff1f7; pointer-events: none; background: rgb(6 34 46 / .35); }
+.hand-cursor.pinching { background: #ff2e7e; border-color: #fff; color: #fff; scale: .85; }
+@media (prefers-reduced-motion: reduce) { .finger, .hand-card { transition: none; } }
+
+/* Thumb contact: which finger is on the thumb, and the slide position (0 = base knuckle, 1 = tip) */
+.tchip { display: grid; place-items: center; min-width: 28px; height: 28px; border-radius: 8px; font-size: 13px; font-weight: 600; background: color-mix(in srgb, currentColor 10%, transparent); transition: background-color .1s, color .1s; }
+.tchip.on { background: #ff2e7e; color: #fff; }
+.slider { position: relative; height: 8px; border-radius: 99px; background: color-mix(in srgb, currentColor 10%, transparent); }
+.slider::before { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: currentColor; opacity: .25; }
+.slider > i { position: absolute; top: 50%; left: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #ff2e7e; opacity: .25; transition: opacity .15s; }
+.slider.on > i { opacity: 1; box-shadow: 0 0 0 5px rgb(255 46 126 / .22); }
+@media (prefers-reduced-motion: reduce) { .tchip, .slider > i { transition: none; } }
+
+/* Driver arm switch */
+.arm .arm-dot { width: 34px; height: 20px; border-radius: 99px; background: color-mix(in srgb, currentColor 18%, transparent); position: relative; transition: background-color .15s; }
+.arm .arm-dot::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: translate .15s; }
+.arm.on { background: #ff2e7e; color: #fff; }
+.arm.on .arm-dot { background: rgb(255 255 255 / .35); }
+.arm.on .arm-dot::after { translate: 14px 0; }
+.arm:has(input:disabled) { opacity: .45; cursor: not-allowed; }
+.arm:has(input:focus-visible) { outline: 2px solid #ff2e7e; outline-offset: 2px; }
+#driver-chip.on { background: #ff2e7e; color: #fff; }
+#driver-chip.ready { background: color-mix(in srgb, currentColor 10%, transparent); }
+@media (prefers-reduced-motion: reduce) { .arm .arm-dot, .arm .arm-dot::after { transition: none; } }
+
+/* Dropdowns. Everywhere: no native chrome, a drawn chevron. Chrome 135+: customizable select, so the
+   open list matches the panels too. Unset bindings ("Nothing") read quieter than set ones. */
+select.field {
+  appearance: none;
+  padding-inline: 10px 30px;
+  cursor: pointer;
+  background: no-repeat right 10px center / 10px 6px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2306222e' stroke-opacity='.6' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-color: #fff;
+  transition: box-shadow .12s;
+}
+select.field:hover { --tw-ring-color: color-mix(in srgb, currentColor 35%, transparent); }
+select.field:has(option[value="none"]:checked) { color: color-mix(in srgb, currentColor 55%, transparent); }
+@media (prefers-color-scheme: dark) {
+  select.field {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23dff1f7' stroke-opacity='.7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-color: #06222e;
+  }
+}
+
+@supports (appearance: base-select) {
+  select.field, select.field::picker(select) { appearance: base-select; }
+  select.field { background-image: none; padding-inline: 10px 8px; align-items: center; gap: 8px; }
+  select.field::picker-icon {
+    content: ""; width: 10px; height: 6px; margin-inline-start: auto;
+    background: currentColor; opacity: .6;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: rotate .15s;
+  }
+  select.field:open::picker-icon { rotate: 180deg; }
+  select.field::picker(select) {
+    margin-block: 4px; padding: 4px; min-width: anchor-size(width);
+    border: 1px solid rgb(6 34 46 / .12); border-radius: 12px;
+    background: #fff; color: #06222e;
+    box-shadow: 0 12px 28px -10px rgb(0 0 0 / .3);
+    opacity: 1; translate: 0 0;
+    transition: opacity .12s, translate .12s, overlay .12s allow-discrete, display .12s allow-discrete;
+  }
+  @starting-style { select.field:open::picker(select) { opacity: 0; translate: 0 -4px; } }
+  select.field option {
+    padding: 7px 10px; border-radius: 8px; font-size: 15px; gap: 8px; cursor: pointer;
+    color: inherit;
+  }
+  select.field option:hover, select.field option:focus-visible { background: rgb(6 34 46 / .07); outline: none; }
+  select.field option:checked { color: #ff2e7e; font-weight: 500; }
+  select.field option::checkmark { order: 1; margin-inline-start: auto; }
+  @media (prefers-color-scheme: dark) {
+    select.field::picker(select) {
+      background: #0b3342; color: #dff1f7; border-color: rgb(223 241 247 / .14);
+      box-shadow: 0 16px 36px -10px rgb(0 0 0 / .6);
+    }
+    select.field option:hover, select.field option:focus-visible { background: rgb(223 241 247 / .08); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    select.field::picker-icon, select.field::picker(select) { transition: none; }
+  }
+}
+
+/* Virtual desktop */
+.aim { width: 22px; height: 22px; margin: -11px; border-radius: 50%; border: 3px solid #ff2e7e; background: rgb(255 255 255 / .15); transition: border-color .15s; }
+.aim.frozen { border-color: #f2a20c; }
+.win-stage .dead { display: none; }
+.win-stage.locked::after { content: ""; position: absolute; inset: 0; border: 3px solid #ff2e7e; border-radius: inherit; pointer-events: none; }
+.win-stage.edge-mode .dead { display: block; }
+.corner { background: rgb(223 241 247 / .12); color: rgb(223 241 247 / .55); transition: background-color .3s, color .3s; }
+.corner.on { background: #ff2e7e; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .aim, .corner { transition: none; } }

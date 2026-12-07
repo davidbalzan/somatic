@@ -1,0 +1,37 @@
+[
+  { "id": "slide.index",  "label": "Slide on index",  "group": "Thumb slide", "kind": "continuous" },
+  { "id": "slide.middle", "label": "Slide on middle", "group": "Thumb slide", "kind": "continuous" },
+  { "id": "slide.ring",   "label": "Slide on ring",   "group": "Thumb slide", "kind": "continuous" },
+  { "id": "slide.pinky",  "label": "Slide on pinky",  "group": "Thumb slide", "kind": "continuous" },
+
+  { "id": "tap.index",    "label": "Tap index",        "group": "Thumb tap", "kind": "discrete" },
+  { "id": "tap.middle",   "label": "Tap middle",       "group": "Thumb tap", "kind": "discrete" },
+  { "id": "tap.ring",     "label": "Tap ring",         "group": "Thumb tap", "kind": "discrete" },
+  { "id": "tap.pinky",    "label": "Tap pinky",        "group": "Thumb tap", "kind": "discrete" },
+  { "id": "double.index", "label": "Double tap index", "group": "Thumb tap", "kind": "discrete" },
+  { "id": "double.middle","label": "Double tap middle","group": "Thumb tap", "kind": "discrete" },
+  { "id": "double.ring",  "label": "Double tap ring",  "group": "Thumb tap", "kind": "discrete" },
+  { "id": "double.pinky", "label": "Double tap pinky", "group": "Thumb tap", "kind": "discrete" },
+
+  { "id": "swipe.left",   "label": "Swipe left",  "group": "Hand motion", "kind": "discrete" },
+  { "id": "swipe.right",  "label": "Swipe right", "group": "Hand motion", "kind": "discrete" },
+  { "id": "flip.back",    "label": "Flip to back", "group": "Hand motion", "kind": "discrete" },
+  { "id": "flip.palm",    "label": "Flip to palm", "group": "Hand motion", "kind": "discrete" },
+  { "id": "wave",         "label": "Wave",        "group": "Hand motion", "kind": "discrete" },
+  { "id": "pinch.move",   "label": "Pinch and move", "group": "Hand motion", "kind": "move" },
+  { "id": "point",        "label": "Aim with finger", "group": "Hand motion", "kind": "pointer" },
+
+  { "id": "hold.thumbsUp",   "label": "Thumbs up",   "group": "Hand pose", "kind": "discrete" },
+  { "id": "hold.thumbsDown", "label": "Thumbs down", "group": "Hand pose", "kind": "discrete" },
+  { "id": "hold.peace",      "label": "Peace",       "group": "Hand pose", "kind": "discrete" },
+  { "id": "hold.openPalm",   "label": "Open palm",   "group": "Hand pose", "kind": "discrete" },
+  { "id": "hold.fist",       "label": "Fist",        "group": "Hand pose", "kind": "discrete" },
+  { "id": "hold.pointingUp", "label": "Pointing up", "group": "Hand pose", "kind": "discrete" },
+  { "id": "hold.iLoveYou",   "label": "I love you",  "group": "Hand pose", "kind": "discrete" },
+  { "id": "hold.ok",         "label": "OK sign",     "group": "Hand pose", "kind": "discrete" },
+
+  { "id": "head.nod",    "label": "Nod",        "group": "Head", "kind": "discrete" },
+  { "id": "head.shake",  "label": "Head shake", "group": "Head", "kind": "discrete" },
+  { "id": "wink.left",   "label": "Left wink",  "group": "Head", "kind": "discrete" },
+  { "id": "wink.right",  "label": "Right wink", "group": "Head", "kind": "discrete" }
+]

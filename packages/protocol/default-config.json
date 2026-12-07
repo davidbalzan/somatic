@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "bindings": {
+    "slide.index":     { "type": "scroll", "axis": "vertical", "speed": 1 },
+    "slide.middle":    { "type": "scroll", "axis": "horizontal", "speed": 1 },
+    "tap.index":       { "type": "mouse", "button": "left" },
+    "pinch.move":      { "type": "cursor", "speed": 1 },
+    "tap.middle":      { "type": "mouse", "button": "right" },
+    "tap.ring":        { "type": "media", "key": "playPause" },
+    "flip.back":       { "type": "keys", "combo": "Ctrl+Win+Right", "mac": "Ctrl+Right", "linux": "Super+PageDown" },
+    "flip.palm":       { "type": "keys", "combo": "Ctrl+Win+Left", "mac": "Ctrl+Left", "linux": "Super+PageUp" },
+    "swipe.left":      { "type": "keys", "combo": "Alt+Left", "mac": "Cmd+[" },
+    "swipe.right":     { "type": "keys", "combo": "Alt+Right", "mac": "Cmd+]" },
+    "hold.thumbsUp":   { "type": "media", "key": "volumeUp" },
+    "hold.thumbsDown": { "type": "media", "key": "volumeDown" }
+  },
+  "opentrack": { "enabled": false, "host": "127.0.0.1", "port": 4242 }
+}
