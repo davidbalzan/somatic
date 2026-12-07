@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-labelledby="t d">
+  <title id="t">Somatic</title>
+  <desc id="d">Your head, eyes and hands as input</desc>
+  <defs>
+    <radialGradient id="bg" cx="28%" cy="30%" r="95%">
+      <stop offset="0" stop-color="#0f4a5c"/>
+      <stop offset="1" stop-color="#041821"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ff2e7e" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#ff2e7e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="400" rx="28" fill="url(#bg)"/>
+
+  <!-- tracking grid -->
+  <g stroke="#dff1f7" stroke-opacity=".05">
+    <path d="M0 100H1280M0 200H1280M0 300H1280M160 0V400M320 0V400M480 0V400M640 0V400M800 0V400M960 0V400M1120 0V400"/>
+  </g>
+
+  <!-- the tray icon, large: driver on -->
+  <circle cx="250" cy="200" r="170" fill="url(#glow)"/>
+  <circle cx="250" cy="200" r="96" fill="none" stroke="#ff2e7e" stroke-width="16"/>
+  <circle cx="250" cy="200" r="48" fill="#ff2e7e"/>
+  <circle cx="250" cy="200" r="134" fill="none" stroke="#2ec4d6" stroke-opacity=".35" stroke-width="2" stroke-dasharray="4 10"/>
+
+  <!-- hand landmarks: the thumb resting on the side of the index, ready to slide (scroll) -->
+  <g transform="translate(1046 84) scale(.9)" stroke="#2ec4d6" stroke-width="4" stroke-linecap="round" fill="none" opacity=".9">
+    <path d="M90 250 L40 200 L30 160 L42 125 L64 106"/>
+    <path d="M90 250 L80 150 L78 95 L78 55 L80 20"/>
+    <path d="M90 250 L118 148 L124 92 L128 50 L132 14"/>
+    <path d="M90 250 L150 160 L164 110 L172 74 L178 44"/>
+    <path d="M90 250 L178 186 L198 150 L210 124 L220 100"/>
+    <path d="M80 150 L118 148 L150 160 L178 186"/>
+  </g>
+  <g transform="translate(1046 84) scale(.9)" fill="#dff1f7">
+    <circle cx="90" cy="250" r="7"/>
+    <circle cx="40" cy="200" r="5"/><circle cx="30" cy="160" r="5"/><circle cx="42" cy="125" r="5"/>
+    <circle cx="80" cy="150" r="5"/><circle cx="78" cy="95" r="5"/><circle cx="78" cy="55" r="5"/><circle cx="80" cy="20" r="5"/>
+    <circle cx="118" cy="148" r="5"/><circle cx="124" cy="92" r="5"/><circle cx="128" cy="50" r="5"/><circle cx="132" cy="14" r="5"/>
+    <circle cx="150" cy="160" r="5"/><circle cx="164" cy="110" r="5"/><circle cx="172" cy="74" r="5"/><circle cx="178" cy="44" r="5"/>
+    <circle cx="178" cy="186" r="5"/><circle cx="198" cy="150" r="5"/><circle cx="210" cy="124" r="5"/><circle cx="220" cy="100" r="5"/>
+    <circle cx="64" cy="106" r="9" fill="#ff2e7e"/>
+  </g>
+
+  <text x="420" y="205" fill="#dff1f7" font-family="'Space Grotesk','Avenir Next','Segoe UI',system-ui,sans-serif" font-size="112" font-weight="600" letter-spacing="-3">Somatic</text>
+  <text x="424" y="262" fill="#dff1f7" fill-opacity=".75" font-family="'Avenir Next','Segoe UI',system-ui,sans-serif" font-size="30">Your head, eyes and hands as input.</text>
+  <text x="424" y="306" fill="#2ec4d6" font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="20" letter-spacing="1">WEBCAM ONLY · ON-DEVICE · MACOS · WINDOWS · LINUX</text>
+</svg>
