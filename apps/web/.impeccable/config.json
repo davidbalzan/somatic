@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-07T15:26:46.832Z",
+        "reason": "Agent: false positive. Tailwind browser build compiles text-2xl/clamp() at runtime, which the static detector reads as 16px; computed sizes are h1 48px, h2 24px, body 16px (2x and 1.5x steps)"
+      }
+    ]
+  }
+}
