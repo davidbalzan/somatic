@@ -7,7 +7,8 @@ import { irisRings } from '../eyes.js';
 const PINK = '#ff2e7e', CYAN = '#7fd3ea', ICE = 'rgba(223,241,247,.42)';
 const TIPS = [4, 8, 12, 16, 20];
 
-export function createOverlay(canvas) {
+/** `line` scales every stroke and dot (for small canvases); `meshColor` is the face mesh's colour. */
+export function createOverlay(canvas, { line = 1, meshColor = ICE } = {}) {
   const ctx = canvas.getContext('2d');
 
   function dot(x, y, r, fill, stroke, lw) {
@@ -25,7 +26,7 @@ export function createOverlay(canvas) {
         const a = px(start), b = px(end);
         ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
       }
-      ctx.strokeStyle = ICE;
+      ctx.strokeStyle = meshColor;
       ctx.lineWidth = s * 1.1;
       ctx.stroke();
     }
@@ -76,7 +77,7 @@ export function createOverlay(canvas) {
     draw({ face, pose, hands, mesh }) {
       const { width: w, height: h } = canvas;
       ctx.clearRect(0, 0, w, h);
-      const s = Math.max(1, w / 640);
+      const s = Math.max(1, w / 640) * line;
       if (face) drawFace(face, pose, mesh, w, h, s);
       for (const hand of hands) drawHand(hand, w, h, s);
     },

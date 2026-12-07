@@ -43,6 +43,11 @@ camera the mouse steers.
 A fourth tab, **Actions** (`#actions`), maps gestures to actions on your computer through
 `apps/bridge` (see the root README).
 
+Outside the Tracker tab the camera preview is replaced by a transparent wireframe of you in the
+bottom-right corner: the face mesh and both hand skeletons, drawn over whatever is behind them
+(`views/overlay.js`, the same drawing as the Tracker's overlay). While the hands have the focus
+the face holds its last shape.
+
 3D: three.js 0.187 via an import map, loaded only when the 3D tab opens.
 Runs fully on-device with [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker)
 (`@mediapipe/tasks-vision@1.3.0`). Styling: Tailwind v4 browser build. No build step.

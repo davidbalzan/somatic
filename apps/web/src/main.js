@@ -42,6 +42,10 @@ const savePrefs = () => {
 };
 
 const overlay = createOverlay(ui.canvas);
+// Outside the tracker tab, a transparent wireframe of you (face mesh and hands) in the corner.
+const figureCanvas = Object.assign(document.createElement('canvas'), { className: 'figure mirror absolute inset-0 size-full object-contain' });
+const figure = createOverlay(figureCanvas, { line: 1.4, meshColor: 'rgba(223,241,247,.6)' });
+let lastFace = null; // { lm, pose }: kept while the face model is paused for the hands
 const avatar = createAvatar($('avatar'));
 const readout = createReadout($('readout'));
 const chart = createChart($('chart'));
@@ -122,6 +126,8 @@ function onFrame(source, w, h, now) {
   if (!running) return;
   const { canvas } = ui;
   if (canvas.width !== w) { canvas.width = w; canvas.height = h; }
+  const fw = 480, fh = Math.round((fw * h) / w);
+  if (figureCanvas.height !== fh) { figureCanvas.width = fw; figureCanvas.height = fh; }
   if (now - fpsT > 1000) {
     fps = Math.round((frames * 1000) / (now - fpsT));
     ui.fps.textContent = `${fps} fps`;
@@ -144,6 +150,7 @@ function onFrame(source, w, h, now) {
   } else {
     const { lm, shapes } = face;
     const pose0 = estimatePose(lm, w, h);
+    lastFace = { lm, pose: pose0 };
     raw = { pose: pose0, eyes: measureEyes(lm, w, h, shapes), expr: measureExpression(shapes), head: eyePosition(lm, w, h, pose0.yaw) };
     if (!zero) {
       calib.push(raw);
@@ -198,6 +205,11 @@ function onFrame(source, w, h, now) {
     // Clicks are for the driver; in 3D, pinching to grab is constant, so skip index-tap badges too.
     if (e.type === 'click' || (view === 'window' && e.type === 'tap' && e.finger === 'index')) continue;
     if (view !== 'actions') showGesture(e.name);
+  }
+  if (view !== 'tracker') {
+    // While the hands have the focus the face holds its last shape, like the head values do.
+    const shown = face || focused ? lastFace : null;
+    figure.draw({ face: shown?.lm ?? null, pose: shown?.pose, hands: handOut.hands, mesh: true });
   }
   if (view === 'tracker') {
     overlay.draw({ face: face?.lm ?? null, pose: raw?.pose, hands: handOut.hands, mesh: ui.mesh.checked });
@@ -281,6 +293,8 @@ function stop() {
   sendStatus();
   stopCamera(ui.video);
   overlay.clear();
+  figure.clear();
+  lastFace = null;
   ui.intro.hidden = false;
   ui.introMsg.textContent = 'Camera is off.';
   ui.fps.classList.add('hidden');
@@ -302,10 +316,9 @@ function showView() {
   for (const a of document.querySelectorAll('[data-tab]')) {
     if (a.dataset.tab === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
-  if (view === 'window') $('win-thumb').append(ui.video);
-  else if (view === 'actions') $('act-thumb').append(ui.video);
-  else if (view === 'desktop') $('dt-thumb').append(ui.video);
-  else ui.canvas.before(ui.video);
+  const thumb = { window: 'win-thumb', actions: 'act-thumb', desktop: 'dt-thumb' }[view];
+  if (thumb) $(thumb).append(ui.video, figureCanvas);
+  else { ui.canvas.before(ui.video); figureCanvas.remove(); figure.clear(); }
   if (view === 'window') windowView.activate(); else windowView.deactivate();
   if (view === 'desktop') desktopView.activate(); else desktopView.deactivate();
   if (running) ui.video.play().catch(() => {});
