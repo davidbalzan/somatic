@@ -7,7 +7,7 @@ use std::{
     time::{Duration, Instant},
 };
 use tray_icon::{
-    menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem},
+    menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem},
     Icon, TrayIcon, TrayIconBuilder,
 };
 
@@ -61,6 +61,8 @@ pub enum MenuAction {
     None,
     OpenPage,
     SetArmed(bool),
+    /// The overlay item was toggled; read `overlay_wanted`.
+    Overlay,
     Quit,
 }
 
@@ -68,6 +70,7 @@ pub struct Indicator {
     tray: TrayIcon,
     status: MenuItem,
     arm: MenuItem,
+    overlay: CheckMenuItem,
     open: MenuItem,
     quit: MenuItem,
     pages: HashMap<u64, (PageStatus, Instant)>,
@@ -79,17 +82,18 @@ impl Indicator {
     pub fn new() -> anyhow::Result<Self> {
         let status = MenuItem::new("Camera off", false, None);
         let arm = MenuItem::new("Turn driver on", false, None);
+        let overlay = CheckMenuItem::new("Show wireframe overlay", true, true, None);
         let open = MenuItem::new("Open tracker page", true, None);
         let quit = MenuItem::new("Quit Somatic", true, None);
         let menu = Menu::new();
-        menu.append_items(&[&status, &PredefinedMenuItem::separator(), &arm, &open, &PredefinedMenuItem::separator(), &quit])?;
+        menu.append_items(&[&status, &PredefinedMenuItem::separator(), &arm, &overlay, &open, &PredefinedMenuItem::separator(), &quit])?;
         let builder = TrayIconBuilder::new().with_menu(Box::new(menu)).with_tooltip(describe(State::Off));
         #[cfg(target_os = "macos")]
         let builder = builder.with_icon_templated(icon(State::Off));
         #[cfg(not(target_os = "macos"))]
         let builder = builder.with_icon(icon(State::Off));
         let tray = builder.build()?;
-        Ok(Self { tray, status, arm, open, quit, pages: HashMap::new(), shown: State::Off })
+        Ok(Self { tray, status, arm, overlay, open, quit, pages: HashMap::new(), shown: State::Off })
     }
 
     pub fn page(&mut self, session: u64, status: Option<PageStatus>) {
@@ -117,9 +121,20 @@ impl Indicator {
         self.shown = state;
     }
 
+    /// The camera is on and frames are arriving.
+    pub fn tracking(&self) -> bool {
+        matches!(self.shown, State::Tracking { .. } | State::Armed { .. })
+    }
+
+    pub fn overlay_wanted(&self) -> bool {
+        self.overlay.is_checked()
+    }
+
     pub fn menu(&self, e: &MenuEvent) -> MenuAction {
         if e.id == *self.arm.id() {
             MenuAction::SetArmed(!matches!(self.shown, State::Armed { .. }))
+        } else if e.id == *self.overlay.id() {
+            MenuAction::Overlay
         } else if e.id == *self.open.id() {
             MenuAction::OpenPage
         } else if e.id == *self.quit.id() {

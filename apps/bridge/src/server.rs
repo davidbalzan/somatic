@@ -1,4 +1,5 @@
-//! HTTP + WebSocket server on 127.0.0.1: serves the tracker page and receives gestures from it.
+//! HTTP + WebSocket server on 127.0.0.1: serves the tracker page and receives gestures from it
+//! (`/ws`), and relays the page's figure stream to the desktop overlay (`/overlay/ws`).
 use crate::actions::Action;
 use crate::app::{MainEvent, ToMain};
 use crate::config::{Config, GESTURES};
@@ -25,12 +26,18 @@ pub struct AppState {
     pub to_main: ToMain,
     pub next_session: AtomicU64,
     pub events: broadcast::Sender<Outgoing>,
+    /// Figure frames from the page, passed on verbatim to the desktop overlay.
+    pub figure: broadcast::Sender<Arc<str>>,
     pub udp: UdpSocket,
 }
 
 pub async fn run(state: Arc<AppState>) -> anyhow::Result<()> {
     let port = state.port;
-    let app = Router::new().route("/ws", get(ws_upgrade)).fallback(static_file).with_state(state);
+    let app = Router::new()
+        .route("/ws", get(ws_upgrade))
+        .route("/overlay/ws", get(overlay_upgrade))
+        .fallback(static_file)
+        .with_state(state);
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
     axum::serve(listener, app).await?;
     Ok(())
@@ -69,6 +76,40 @@ async fn ws_upgrade(ws: WebSocketUpgrade, headers: HeaderMap, State(state): Stat
     ws.on_upgrade(move |socket| session(socket, state))
 }
 
+async fn overlay_upgrade(ws: WebSocketUpgrade, headers: HeaderMap, State(state): State<Arc<AppState>>) -> Response {
+    if !allowed(&headers, state.port) {
+        return (StatusCode::FORBIDDEN, "only the overlay page served by this bridge may connect").into_response();
+    }
+    ws.on_upgrade(move |socket| overlay_session(socket, state))
+}
+
+/// The overlay only listens: it gets each figure frame as the page sent it. A slow overlay skips
+/// frames rather than falling behind.
+async fn overlay_session(mut socket: WebSocket, state: Arc<AppState>) {
+    let mut frames = state.figure.subscribe();
+    loop {
+        tokio::select! {
+            incoming = socket.recv() => if !matches!(incoming, Some(Ok(_))) { break },
+            frame = frames.recv() => match frame {
+                Ok(text) => if socket.send(Message::Text(text.to_string().into())).await.is_err() { break },
+                Err(broadcast::error::RecvError::Lagged(_)) => continue,
+                Err(_) => break,
+            },
+        }
+    }
+}
+
+/// Figure frames are the bulk of the traffic (30 a second): spot them by their `type` alone and
+/// relay them without parsing the rest.
+fn is_figure(text: &str) -> bool {
+    #[derive(serde::Deserialize)]
+    struct Kind<'a> {
+        #[serde(rename = "type", borrow)]
+        kind: &'a str,
+    }
+    serde_json::from_str::<Kind>(text).is_ok_and(|k| k.kind == "figure")
+}
+
 async fn config_message(state: &AppState) -> Outgoing {
     Outgoing::Config {
         config: state.config.read().await.clone(),
@@ -95,6 +136,10 @@ async fn session(mut socket: WebSocket, state: Arc<AppState>) {
             incoming = socket.recv() => {
                 let Some(Ok(msg)) = incoming else { break };
                 let Message::Text(text) = msg else { continue };
+                if is_figure(text.as_str()) {
+                    let _ = state.figure.send(Arc::from(text.as_str())); // no overlay listening is fine
+                    continue;
+                }
                 match serde_json::from_str::<Incoming>(text.as_str()) {
                     Ok(m) => handle(m, &state, id).await,
                     Err(err) => { send(&mut socket, &Outgoing::Error { message: format!("bad message: {err}") }).await; }
@@ -177,5 +222,12 @@ mod tests {
         assert!(!allowed(&headers("localhost:7377", Some("https://evil.example")), 7377));
         assert!(!allowed(&headers("localhost:7377", None), 7377));
         assert!(!allowed(&headers("evil.example:7377", Some("http://evil.example:7377")), 7377));
+    }
+
+    #[test]
+    fn spots_figure_frames() {
+        assert!(is_figure(r#"{"type":"figure","w":640,"h":480,"face":null,"hands":[]}"#));
+        assert!(!is_figure(r#"{"type":"gesture","id":"tap.index"}"#));
+        assert!(!is_figure("not json"));
     }
 }

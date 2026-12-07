@@ -172,7 +172,7 @@
         <span id="win-source" class="rounded-full bg-ink/70 px-3 py-1 text-ice backdrop-blur">Following your mouse</span>
       </div>
       <div id="win-gesture" class="gesture pointer-events-none absolute bottom-4 left-1/2 rounded-full bg-pink px-5 py-2 font-display text-2xl font-medium text-white"></div>
-      <div id="win-thumb" hidden class="absolute right-3 bottom-3 thumb pointer-events-none aspect-[4/3] w-[clamp(150px,20vw,260px)]"></div>
+      <div id="win-thumb" hidden class="absolute right-3 bottom-3 aspect-[4/3] w-[clamp(110px,16vw,180px)] overflow-hidden rounded-xl bg-ink ring-1 ring-ice/25"></div>
     </div>
   </main>
 
@@ -203,13 +203,13 @@
         <span id="dt-reached" class="rounded-full bg-ink/70 px-3 py-1 text-ice backdrop-blur">Corners reached 0 / 4</span>
       </div>
       <div id="dt-map" class="pointer-events-none absolute bottom-3 left-3 w-[clamp(120px,14vw,180px)] overflow-hidden rounded-lg bg-ink/70 ring-1 ring-ice/25 backdrop-blur"></div>
-      <div id="dt-thumb" hidden class="absolute right-3 bottom-3 thumb pointer-events-none aspect-[4/3] w-[clamp(150px,20vw,260px)]"></div>
+      <div id="dt-thumb" hidden class="absolute right-3 bottom-3 aspect-[4/3] w-[clamp(110px,16vw,180px)] overflow-hidden rounded-xl bg-ink ring-1 ring-ice/25"></div>
     </div>
   </main>
 
   <main id="view-actions" class="relative mx-auto max-w-[1240px] px-[max(5vw,16px)] pb-12" hidden>
     <div id="actions"></div>
-    <div id="act-thumb" hidden class="thumb pointer-events-none fixed right-4 bottom-4 z-10 aspect-[4/3] w-[clamp(150px,18vw,240px)]"></div>
+    <div id="act-thumb" hidden class="fixed right-4 bottom-4 z-10 aspect-[4/3] w-[clamp(110px,14vw,170px)] overflow-hidden rounded-xl bg-ink ring-1 ring-ice/25"></div>
   </main>
 
   <script type="module" src="src/main.js"></script>

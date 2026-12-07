@@ -1,7 +1,9 @@
-//! The main thread: a native event loop that owns the tray indicator and performs input actions
-//! (macOS wants both on the main thread). The server reaches it through `ToMain`.
+//! The main thread: a native event loop that owns the tray indicator, the desktop overlay and
+//! performs input actions (macOS wants all of them on the main thread). The server reaches it
+//! through `ToMain`.
 use crate::executor::{Executor, Job};
 use crate::indicator::{Indicator, MenuAction, PageStatus};
+use crate::overlay::Overlay;
 use crate::protocol::Outgoing;
 use std::{
     sync::{Arc, Mutex},
@@ -48,9 +50,13 @@ pub fn run<R: 'static>(url: String, events: broadcast::Sender<Outgoing>, start: 
 
     let mut executor = Executor::new(events.clone());
     let mut indicator: Option<Indicator> = None;
+    // Created the first time it's wanted: by then the page is connected, so the server is up.
+    let mut overlay: Option<Overlay> = None;
+    let mut overlay_failed = false;
+    let overlay_url = format!("{url}overlay.html");
     let mut next_tick = Instant::now() + TICK;
 
-    event_loop.run(move |event, _, control_flow| {
+    event_loop.run(move |event, target, control_flow| {
         let _ = &keep;
         match event {
             // The tray can only be created once the loop is running.
@@ -65,6 +71,7 @@ pub fn run<R: 'static>(url: String, events: broadcast::Sender<Outgoing>, start: 
             Event::UserEvent(MainEvent::Menu(e)) => match indicator.as_ref().map(|i| i.menu(&e)) {
                 Some(MenuAction::SetArmed(armed)) => { let _ = events.send(Outgoing::SetArmed { armed }); }
                 Some(MenuAction::OpenPage) => { let _ = open::that_detached(&url); }
+                Some(MenuAction::Overlay) => {} // applied below
                 Some(MenuAction::Quit) => *control_flow = ControlFlow::Exit,
                 _ => {}
             },
@@ -74,6 +81,14 @@ pub fn run<R: 'static>(url: String, events: broadcast::Sender<Outgoing>, start: 
             if let Some(i) = indicator.as_mut() { i.refresh() }
             next_tick = Instant::now() + TICK;
         }
+        let want = indicator.as_ref().is_some_and(|i| i.tracking() && i.overlay_wanted());
+        if want && overlay.is_none() && !overlay_failed {
+            match Overlay::new(target, &overlay_url) {
+                Ok(o) => overlay = Some(o),
+                Err(e) => { eprintln!("no desktop overlay: {e}"); overlay_failed = true; }
+            }
+        }
+        if let Some(o) = overlay.as_mut() { o.show(want) }
         if *control_flow != ControlFlow::Exit {
             *control_flow = ControlFlow::WaitUntil(next_tick);
         }

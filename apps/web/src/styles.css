@@ -79,10 +79,6 @@
 
 /* 3D window */
 .win-stage:fullscreen { height: 100%; border-radius: 0; }
-/* Bottom-right "you": the camera stays playing but invisible; a wireframe of face and hands floats
-   over whatever is behind it, with a soft dark edge so it reads on light content too. */
-.thumb video { opacity: 0; }
-.thumb .figure { filter: drop-shadow(0 0 1px rgb(4 24 33 / .8)) drop-shadow(0 0 4px rgb(4 24 33 / .35)); }
 .win-stage canvas { touch-action: none; }
 
 /* Hands */

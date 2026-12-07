@@ -62,6 +62,12 @@ The driver starts **off** every time the page loads, so nothing moves your mouse
 While it runs, an icon in the menu bar (macOS) or system tray (Windows, Linux) shows what the
 camera is doing, even with the browser hidden. Its menu turns the driver off from anywhere.
 
+**See yourself as the camera does.** While tracking, a transparent wireframe of you (face and
+hands) floats in the bottom-right corner of the screen, above every app, and clicks pass straight
+through it. It shows the camera's whole frame, and an edge turns amber when a hand is about to
+leave it, so you can tell at a glance whether the webcam frames you and your hands. Turn it off
+from the tray menu (**Show wireframe overlay**).
+
 | Icon | Meaning |
 |---|---|
 | ◯ hollow ring | camera off |
@@ -98,12 +104,13 @@ flowchart LR
   bridge --> os["Mouse · keys · media · apps"]
   bridge --> tray["Menu bar / tray indicator"]
   bridge -- "UDP 4242" --> ot["OpenTrack → DCS"]
+  bridge --> ov["Desktop overlay<br/>wireframe of you"]
 ```
 
 One engine for every OS: the browser does all the tracking with
 [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/guide), and the bridge is the only
-native part. It serves the page, performs actions with [enigo](https://crates.io/crates/enigo)
-and shows the tray icon.
+native part. It serves the page, performs actions with [enigo](https://crates.io/crates/enigo),
+shows the tray icon, and shows the desktop overlay in a [wry](https://crates.io/crates/wry) web view.
 
 ```
 apps/web           the page: tracking, gestures, playgrounds. Plain ES modules, no build step.
@@ -127,9 +134,11 @@ Each folder has its own README with the details.
 - **macOS**: allow the terminal you run it from (or the built binary) under System Settings ›
   Privacy & Security › Accessibility, then restart the bridge.
 - **Windows**: input can't reach apps running as administrator unless the bridge does too. New
-  tray icons can land in the overflow (^) area; drag it onto the taskbar to keep it visible.
-- **Linux**: X11 works; Wayland input simulation is experimental in enigo. Building needs GTK
-  and AppIndicator: `sudo apt install libgtk-3-dev libayatana-appindicator3-dev`. GNOME shows
+  tray icons can land in the overflow (^) area; drag it onto the taskbar to keep it visible. The
+  overlay uses WebView2, which comes with Windows 10 and 11.
+- **Linux**: X11 works; Wayland input simulation is experimental in enigo. Building needs GTK,
+  AppIndicator and WebKitGTK (for the overlay):
+  `sudo apt install libgtk-3-dev libayatana-appindicator3-dev libwebkit2gtk-4.1-dev`. GNOME shows
   tray icons only with the AppIndicator extension.
 
 Options: `--port 7377`, `--no-open`. Bindings are saved in the OS config folder; the path is

@@ -1,10 +1,11 @@
 // WebSocket client for the Somatic bridge (apps/bridge). The bridge serves this page, so it lives at
 // the same host; when the page is served some other way, the client just reports "offline".
-export function createBridge({ onConfig, onMessage, onStatus }) {
+// `path` is /ws for the tracker page and /overlay/ws for the desktop overlay.
+export function createBridge({ path = '/ws', onConfig = () => {}, onMessage = () => {}, onStatus = () => {} }) {
   let ws = null, open = false, attempt = 0;
 
   function connect() {
-    try { ws = new WebSocket(`ws://${location.host}/ws`); }
+    try { ws = new WebSocket(`ws://${location.host}${path}`); }
     catch { return retry(); }
     ws.onopen = () => {
       open = true; attempt = 0;

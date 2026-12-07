@@ -43,10 +43,12 @@ camera the mouse steers.
 A fourth tab, **Actions** (`#actions`), maps gestures to actions on your computer through
 `apps/bridge` (see the root README).
 
-Outside the Tracker tab the camera preview is replaced by a transparent wireframe of you in the
-bottom-right corner: the face mesh and both hand skeletons, drawn over whatever is behind them
-(`views/overlay.js`, the same drawing as the Tracker's overlay). While the hands have the focus
-the face holds its last shape.
+With the bridge running, the page streams a wireframe of you (face mesh and hand skeletons) to it
+every frame, and the bridge shows it on the desktop: a transparent, click-through window in the
+bottom-right corner of the screen, above every app (`overlay.html`, drawn by `views/overlay.js`
+like the Tracker's overlay). It covers the camera's whole frame, whose edge is drawn faintly and
+turns amber on any side a hand is about to leave, so you can see whether the webcam frames you and
+your hands. While the hands have the focus the face holds its last shape.
 
 3D: three.js 0.187 via an import map, loaded only when the 3D tab opens.
 Runs fully on-device with [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker)
@@ -70,12 +72,15 @@ Shortcuts: `C` re-center, `M` toggle mesh, `A` driver on/off.
 
 ```
 index.html          markup + Tailwind theme
+overlay.html        the desktop overlay's page (shown by the bridge, not opened directly)
 src/main.js         wiring and frame loop
 src/camera.js       getUserMedia
 src/frames.js       per-frame source: camera track (keeps running in background tabs) or <video> polling
 src/thumb.js        thumb contact geometry (point-to-bone distances)
 src/flip.js         palm or back toward the camera, and flips between them
 src/focus.js        hand focus: pause face tracking and hold the head while hands are in view
+src/figure.js       the figure stream (wireframe of you): encode in the page, decode in the overlay
+src/desktop-overlay.js  overlay.html: draws the figure and the camera frame's edge
 src/driver/bridge.js      WebSocket client for the bridge, with reconnect
 src/driver/dispatcher.js  tracker output -> gesture / slide / pointer / pose messages
 src/tracker.js      MediaPipe Face Landmarker

@@ -7,6 +7,7 @@ mod config;
 mod executor;
 mod indicator;
 mod keys;
+mod overlay;
 mod protocol;
 mod server;
 
@@ -41,6 +42,8 @@ fn main() -> anyhow::Result<()> {
     let Args { port, open_browser } = args()?;
     let url = format!("http://localhost:{port}/");
     let (events, _) = broadcast::channel(64);
+    // The page's figure frames, relayed to the desktop overlay; only the latest few matter.
+    let (figure, _) = broadcast::channel(4);
     let server_events = events.clone();
 
     println!("somatic {} on {url}", env!("CARGO_PKG_VERSION"));
@@ -62,6 +65,7 @@ fn main() -> anyhow::Result<()> {
                 to_main,
                 next_session: AtomicU64::new(1),
                 events: server_events,
+                figure,
                 udp,
             });
             if let Err(e) = server::run(state).await {

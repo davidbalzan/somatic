@@ -16,6 +16,9 @@ WebSocket at `ws://localhost:<port>/ws` (default port 7377), JSON text frames. T
 listens on 127.0.0.1 and only accepts connections whose `Origin` is the bridge's own page, so other
 websites can't drive it.
 
+The desktop overlay (`overlay.html`, shown by the bridge in its own window) connects to
+`/overlay/ws`, with the same check. It only receives: every `figure` frame the page sends, verbatim.
+
 ## Page → bridge
 
 | type        | fields                                   | meaning |
@@ -27,6 +30,7 @@ websites can't drive it.
 | `move`      | `id`, `dx`, `dy`                         | relative pointer move, as a fraction of the main display (acceleration already applied) |
 | `pose`      | `x`, `y`, `z` (cm), `yaw`, `pitch`, `roll` (deg) | head pose, forwarded to OpenTrack when enabled |
 | `status`    | `camera`, `armed`, `fps`                 | once a second from the frame loop and on every change; drives the tray indicator (no report for 3 s = paused) |
+| `figure`    | `w`, `h`, `face`, `pose`, `hands`        | every frame: the wireframe of you for the desktop overlay. Points are normalized camera coordinates flattened to `[x0, y0, x1, y1, …]`; `face` is 478 points or null, `pose` is `{fwd: [x, y], size}`, `hands` is `[{lm: 21 points, pinching}]`. `type` must come first: the bridge reads only that and relays the frame unparsed (`apps/web/src/figure.js`) |
 | `setConfig` | `config`                                 | replace and save the configuration |
 | `test`      | `action`                                 | run one action now (the editor's Test button) |
 

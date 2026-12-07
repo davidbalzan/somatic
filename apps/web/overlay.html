@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Somatic overlay</title>
+  <!-- Shown by the bridge in a transparent, click-through, always-on-top window in the corner of the
+       screen. Everything outside the drawing stays fully transparent. -->
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; cursor: default; }
+    canvas {
+      display: block; width: 100vw; height: 100vh; object-fit: contain;
+      transform: scaleX(-1); /* mirrored, like the tracker page: move right, it moves right */
+      filter: drop-shadow(0 0 1px rgb(4 24 33 / .85)) drop-shadow(0 0 5px rgb(4 24 33 / .4));
+    }
+  </style>
+  <script type="module" src="src/desktop-overlay.js"></script>
+</head>
+<body>
+  <canvas id="figure" aria-hidden="true"></canvas>
+</body>
+</html>
